@@ -111,6 +111,7 @@ import {
 } from "./usageShortcuts";
 import {
   PROVIDER_ORDER,
+  hiddenUsageDrivers,
   PROVIDER_PRESENTATION,
   providersWithUsage,
   rankProvidersByMetric,
@@ -274,7 +275,10 @@ export function UsagePage() {
     if (nextMetric === "limits") setLimitsNow(Date.now());
     updatePreferences({ metric: nextMetric });
   };
-  const refreshLimits = (automatic = false) =>
+  const refreshLimits = (
+    automatic = false,
+    hidden: Iterable<UsageProviderKind> = hiddenProviders,
+  ) =>
     // Settled so the timestamp still advances when a refresh throws.
     settlePromise(() =>
       Promise.all(
@@ -286,7 +290,11 @@ export function UsagePage() {
               () =>
                 refreshProviders({
                   environmentId,
-                  input: { limitsOnly: true, fresh: !automatic },
+                  input: {
+                    limitsOnly: true,
+                    fresh: !automatic,
+                    skipDrivers: hiddenUsageDrivers(hidden),
+                  },
                 }),
               automatic,
             );
@@ -422,7 +430,11 @@ export function UsagePage() {
         <WorkspaceBreadcrumbItem current className="min-w-10">
           <UsageProviderFilter
             hiddenProviders={hiddenProviders}
-            onChange={(next) => updatePreferences({ hiddenProviders: next })}
+            onChange={(next) => {
+              updatePreferences({ hiddenProviders: next });
+              const shownProvider = [...hiddenProviders].some((entry) => !next.includes(entry));
+              if (showingLimits && shownProvider) void refreshLimits(false, next);
+            }}
           />
         </WorkspaceBreadcrumbItem>
       </WorkspaceBreadcrumb>

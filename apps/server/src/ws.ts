@@ -2501,9 +2501,12 @@ export const layerServerConfigWsRpc = (options: {
             if (input.limitsOnly === true) {
               yield* Effect.all(
                 [
-                  input.instanceId === undefined ? usageLimitSources.refresh : Effect.void,
+                  input.instanceId === undefined
+                    ? usageLimitSources.refreshExcept(input.skipDrivers ?? [])
+                    : Effect.void,
                   providerRegistry.refreshUsageLimits(input.instanceId, {
                     fresh: input.fresh === true,
+                    skipDrivers: input.skipDrivers,
                   }),
                 ],
                 { concurrency: "unbounded", discard: true },
